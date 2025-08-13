@@ -26,6 +26,10 @@ func NewAnalyzer(provider, apiKey, baseURL, model string) (*Analyzer, error) {
 			baseURL = "https://api.groq.com/openai/v1"
 		case "openrouter":
 			baseURL = "https://openrouter.ai/api/v1"
+		case "ollama":
+			baseURL = "http://localhost:11434/v1"
+		case "openai":
+			baseURL = "https://api.openai.com/v1"
 		}
 	}
 	if baseURL != "" {

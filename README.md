@@ -23,6 +23,38 @@ Par défaut, l’application est configurée pour un fournisseur OpenAI‑compat
 
 Vous pouvez aussi utiliser OpenAI direct ou Ollama local.
 
+### Utiliser Ollama en local (Docker)
+
+Exécutez un serveur Ollama compatible OpenAI localement via Docker:
+
+```bash
+docker run -d --name ollama -p 11434:11434 -v ollama:/root/.ollama ollama/ollama:latest
+```
+
+Téléchargez un modèle (ex: `llama3.1:8b-instruct`), puis servez l’API OpenAI‑compatible:
+
+```bash
+docker exec -it ollama ollama pull llama3.1:8b-instruct
+```
+
+Configuration pour `k8sdiag`:
+
+- Flags/Config:
+  - `--llm.provider ollama` (ou `llm.provider: "ollama"`)
+  - `--llm.base_url http://localhost:11434/v1` (défaut déjà appliqué si provider=ollama)
+  - `--llm.model llama3.1:8b-instruct`
+  - `--llm.api_key` peut rester vide pour Ollama
+
+Exemple :
+
+```bash
+./k8sdiag run \
+  --llm.provider ollama \
+  --llm.model "llama3.1:8b-instruct"
+```
+
+Note: Ollama expose `http://localhost:11434/v1` compatible avec les clients OpenAI. Assurez-vous que la machine locale est accessible depuis l’hôte où vous lancez `k8sdiag`.
+
 ## Installation
 
 1. Prérequis:
@@ -73,6 +105,18 @@ Variables d’environnement utiles:
 - Saisir votre demande (exemples):
   - "Mon application Istio n’est pas accessible depuis l’extérieur"
   - "Timeout depuis le gateway, que vérifier ?"
+
+- Flags utiles:
+  - `--mcp.base_url`, `--mcp.sse_path`, `--mcp.invoke_path`, `--mcp.auth_token`
+  - `--llm.provider`, `--llm.base_url`, `--llm.model`, `--llm.api_key`
+
+- Variables d’environnement (`K8SDIAG_*`) surchargent la config ou les flags.
+
+- Flux attendu:
+  1. Connexion SSE au serveur MCP (si disponible) et affichage des événements
+  2. Invite pour saisir la demande utilisateur en français
+  3. Collecte de faits via l’outil kubectl du MCP (pods, services, Istio CRD, NetworkPolicy, logs)
+  4. Analyse IA et rendu d’un diagnostic structuré avec étapes de validation et corrections proposées
 
 Pendant l’exécution, les événements SSE du serveur MCP sont affichés. L’agent collecte des faits via des commandes (kubectl) côté serveur MCP, puis un diagnostic et des actions proposées sont imprimés.
 
