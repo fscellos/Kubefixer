@@ -23,7 +23,9 @@ func CollectMinimalFacts(ctx context.Context, client *mcp.Client, logsTail int) 
 	queries := []struct{ title, cmd string }{
 		{"Pods (tous namespaces)", "kubectl get pods -A -o wide"},
 		{"Services (tous namespaces)", "kubectl get svc -A -o wide"},
+		{"Endpoints (tous namespaces)", "kubectl get endpoints -A -o yaml"},
 		{"Ingress (tous namespaces)", "kubectl get ingress -A -o yaml"},
+		{"Events (tous namespaces)", "kubectl get events -A --sort-by=.lastTimestamp"},
 		{"Istio Gateway", "kubectl get gateway.networking.istio.io -A -o yaml"},
 		{"Istio VirtualService", "kubectl get virtualservice.networking.istio.io -A -o yaml"},
 		{"Istio DestinationRule", "kubectl get destinationrule.networking.istio.io -A -o yaml"},

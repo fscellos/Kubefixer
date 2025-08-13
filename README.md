@@ -10,6 +10,7 @@ k8sdiag est une application CLI en Go (Cobra/Viper) qui interagit avec un serveu
 - CLI interactive (invite utilisateur) et configuration flexible (Viper/Cobra)
 - Extensible: exécutez d’autres commandes kubectl (pods non-Istio, CRD custom, logs de n’importe quel pod)
 - Planification automatique: l’agent propose et exécute des commandes d’observation non destructives pour enrichir le diagnostic
+- Heuristiques locales: détection de symptômes courants (CrashLoopBackOff, Services sans Endpoints, Events d’échec, règles Istio/NetworkPolicy restrictives)
 
 ## Serveur MCP Kubernetes recommandé
 
@@ -137,8 +138,10 @@ Variables d’environnement utiles:
 - Flux attendu:
   1. Connexion SSE au serveur MCP (si disponible) et affichage des événements
   2. Invite pour saisir la demande utilisateur en français
-  3. Collecte de faits via l’outil kubectl du MCP (pods, services, Istio CRD, NetworkPolicy, logs)
-  4. Analyse IA et rendu d’un diagnostic structuré avec étapes de validation et corrections proposées
+  3. Collecte de faits via l’outil kubectl du MCP (pods, services, endpoints, events, CRD, logs)
+  4. (Optionnel) Planification automatique: itérations de collecte supplémentaire en lecture seule
+  5. (Optionnel) Heuristiques locales: indices de problèmes courants affichés immédiatement
+  6. Analyse IA et rendu d’un diagnostic structuré avec étapes de validation et corrections proposées
 
 Pendant l’exécution, les événements SSE du serveur MCP sont affichés. L’agent collecte des faits via des commandes (kubectl) côté serveur MCP, puis un diagnostic et des actions proposées sont imprimés.
 

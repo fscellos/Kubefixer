@@ -22,6 +22,7 @@ var (
 	autoPlan bool
 	planSteps int
 	planMax int
+	heuristics bool
 )
 
 var runCmd = &cobra.Command{
@@ -94,6 +95,18 @@ var runCmd = &cobra.Command{
 			facts = b.String()
 		}
 
+		// Heuristiques locales
+		if heuristics {
+			findings := diagnose.AnalyzeHeuristics(facts)
+			if len(findings) > 0 {
+				fmt.Println("\n==== Indices heuristiques (pré-analyse) ====")
+				for _, f := range findings {
+					fmt.Printf("- [%s] %s: %s\n", f.Severity, f.Title, f.Detail)
+				}
+				fmt.Println("===========================================")
+			}
+		}
+
 		// Préparer LLM (analyse + planification)
 		provider := viper.GetString("llm.provider")
 		apiKey := viper.GetString("llm.api_key")
@@ -142,6 +155,17 @@ var runCmd = &cobra.Command{
 					}
 				}
 				facts = b.String()
+
+				if heuristics {
+					findings := diagnose.AnalyzeHeuristics(facts)
+					if len(findings) > 0 {
+						fmt.Println("\n==== Indices heuristiques (après étape) ====")
+						for _, f := range findings {
+							fmt.Printf("- [%s] %s: %s\n", f.Severity, f.Title, f.Detail)
+						}
+						fmt.Println("==========================================")
+					}
+				}
 			}
 		}
 
@@ -167,4 +191,5 @@ func init() {
 	runCmd.Flags().BoolVar(&autoPlan, "auto-plan", true, "Activer la planification automatique de collecte par le LLM")
 	runCmd.Flags().IntVar(&planSteps, "plan-steps", 1, "Nombre d’itérations de planification/collecte")
 	runCmd.Flags().IntVar(&planMax, "plan-max", 5, "Nombre maximal de commandes proposées par itération")
+	runCmd.Flags().BoolVar(&heuristics, "heuristics", true, "Activer l’analyse heuristique locale des faits collectés")
 }
