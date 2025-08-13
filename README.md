@@ -8,6 +8,7 @@ k8sdiag est une application CLI en Go (Cobra/Viper) qui interagit avec un serveu
 - Communication SSE avec le serveur pour afficher les événements en temps réel
 - Analyse IA en français (prompt ingénierie intégrée) via LangChainGo
 - CLI interactive (invite utilisateur) et configuration flexible (Viper/Cobra)
+- Extensible: exécutez d’autres commandes kubectl (pods non-Istio, CRD custom, logs de n’importe quel pod)
 
 ## Serveur MCP Kubernetes recommandé
 
@@ -100,6 +101,20 @@ Variables d’environnement utiles:
 
 ```bash
 ./k8sdiag run --config ./config.yaml
+```
+
+- Ajouter des commandes kubectl personnalisées (répéter le flag):
+
+```bash
+./k8sdiag run \
+  --kubectl "kubectl get events -A --sort-by=.lastTimestamp" \
+  --kubectl "kubectl logs -n my-ns deploy/my-api --tail=500"
+```
+
+- Ajuster la quantité de logs par défaut:
+
+```bash
+./k8sdiag run --logs-tail 200
 ```
 
 - Saisir votre demande (exemples):
