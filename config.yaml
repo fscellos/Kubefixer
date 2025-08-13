@@ -1,0 +1,10 @@
+mcp:
+  base_url: "http://localhost:8080"
+  sse_path: "/v1/events"
+  invoke_path: "/v1/tools/kubectl"
+  auth_token: ""
+llm:
+  provider: "groq"
+  api_key: ""
+  base_url: "https://api.groq.com/openai/v1"
+  model: "mixtral-8x7b-32768"

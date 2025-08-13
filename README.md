@@ -1,0 +1,91 @@
+# k8sdiag – Agent IA CLI pour diagnostiquer Kubernetes (FR)
+
+k8sdiag est une application CLI en Go (Cobra/Viper) qui interagit avec un serveur MCP Kubernetes via SSE pour collecter des signaux (pods, services, Istio, NetworkPolicy, AuthN/Z, logs) et produit un diagnostic en français grâce à LangChainGo et un LLM externe OpenAI‑compatible.
+
+## Fonctionnalités
+
+- Collecte d’indices via un serveur MCP Kubernetes (ex. pods, services, CRD Istio, NetworkPolicy, AuthN/Z, logs ingressgateway)
+- Communication SSE avec le serveur pour afficher les événements en temps réel
+- Analyse IA en français (prompt ingénierie intégrée) via LangChainGo
+- CLI interactive (invite utilisateur) et configuration flexible (Viper/Cobra)
+
+## Serveur MCP Kubernetes recommandé
+
+- "mcp-kubernetes" (serveur MCP communautaire pour Kubernetes) qui expose des outils de type `kubectl` et un flux SSE. Il peut être déployé à proximité de votre cluster et protège l’accès via un jeton.
+- À défaut, tout serveur MCP compatible SSE offrant un outil distant équivalent à `kubectl` (endpoint HTTP pour l’invocation d’outil et endpoint SSE pour les événements) conviendra. Paramétrez simplement `mcp.base_url`, `mcp.sse_path` et `mcp.invoke_path`.
+
+## LLM externe (jetons gratuits)
+
+Par défaut, l’application est configurée pour un fournisseur OpenAI‑compatible avec une base URL personnalisable. Recommandations avec gratuités:
+
+- Groq (OpenAI‑compatible): base URL `https://api.groq.com/openai/v1`, modèles comme `mixtral-8x7b-32768`. Groq propose des jetons gratuits (quotas variables) pour démarrer.
+- OpenRouter (OpenAI‑compatible): base URL `https://openrouter.ai/api/v1` avec options de modèles (souvent des niveaux gratuits/promo).
+
+Vous pouvez aussi utiliser OpenAI direct ou Ollama local.
+
+## Installation
+
+1. Prérequis:
+   - Go >= 1.21
+   - Accès réseau au serveur MCP (HTTP/SSE)
+   - Une clé API LLM (Groq/OpenRouter/OpenAI) si vous utilisez un fournisseur distant
+
+2. Cloner et compiler:
+
+```bash
+cd /workspace
+go mod tidy
+go build -o k8sdiag
+```
+
+## Configuration
+
+Par défaut, les flags Cobra sont bindés à Viper et lisent aussi les variables d’environnement préfixées `K8SDIAG_`.
+
+Exemple `config.yaml`:
+
+```yaml
+mcp:
+  base_url: "http://localhost:8080"
+  sse_path: "/v1/events"
+  invoke_path: "/v1/tools/kubectl"
+  auth_token: ""
+llm:
+  provider: "groq"        # groq | openrouter | openai | ollama
+  api_key: "${GROQ_API_KEY}"
+  base_url: "https://api.groq.com/openai/v1"
+  model: "mixtral-8x7b-32768"
+```
+
+Variables d’environnement utiles:
+
+- `K8SDIAG_MCP_BASE_URL`, `K8SDIAG_MCP_SSE_PATH`, `K8SDIAG_MCP_INVOKE_PATH`, `K8SDIAG_MCP_AUTH_TOKEN`
+- `K8SDIAG_LLM_PROVIDER`, `K8SDIAG_LLM_API_KEY`, `K8SDIAG_LLM_BASE_URL`, `K8SDIAG_LLM_MODEL`
+
+## Utilisation
+
+- Lancer l’agent interactif:
+
+```bash
+./k8sdiag run --config ./config.yaml
+```
+
+- Saisir votre demande (exemples):
+  - "Mon application Istio n’est pas accessible depuis l’extérieur"
+  - "Timeout depuis le gateway, que vérifier ?"
+
+Pendant l’exécution, les événements SSE du serveur MCP sont affichés. L’agent collecte des faits via des commandes (kubectl) côté serveur MCP, puis un diagnostic et des actions proposées sont imprimés.
+
+## Notes d’intégration MCP
+
+- L’invocation d’outil est configurée via `mcp.invoke_path` et envoie un JSON `{ "command": "kubectl ..." }` au serveur MCP.
+- Adaptez ces chemins si votre serveur MCP expose une forme différente (ex: endpoint `tools/call` avec nom d’outil et arguments). L’application est volontairement générique.
+
+## Sécurité
+
+- Stockez vos clés LLM dans des variables d’environnement ou un secret manager.
+- Protégez l’accès au serveur MCP avec un jeton et des contrôles réseau.
+
+## Licence
+
+MIT
