@@ -19,6 +19,9 @@ import (
 var (
 	logsTail int
 	userKubectl []string
+	autoPlan bool
+	planSteps int
+	planMax int
 )
 
 var runCmd = &cobra.Command{
@@ -66,11 +69,11 @@ var runCmd = &cobra.Command{
 		if len(userKubectl) > 0 {
 			var b strings.Builder
 			b.WriteString(facts)
-			for _, c := range userKubectl {
-				c = strings.TrimSpace(c)
-				if c == "" {
-					continue
-				}
+			valid, rejected := diagnose.FilterKubectlCommands(userKubectl)
+			for _, r := range rejected {
+				fmt.Fprintf(os.Stderr, "[INFO] Commande rejetée (non sûre): %s\n", r)
+			}
+			for _, c := range valid {
 				b.WriteString("\n### Commande utilisateur\n$ ")
 				b.WriteString(c)
 				b.WriteString("\n")
@@ -91,7 +94,7 @@ var runCmd = &cobra.Command{
 			facts = b.String()
 		}
 
-		// Préparer LLM
+		// Préparer LLM (analyse + planification)
 		provider := viper.GetString("llm.provider")
 		apiKey := viper.GetString("llm.api_key")
 		base := viper.GetString("llm.base_url")
@@ -99,6 +102,47 @@ var runCmd = &cobra.Command{
 		analyzer, err := llmwrap.NewAnalyzer(provider, apiKey, base, model)
 		if err != nil {
 			return fmt.Errorf("initialisation LLM: %w", err)
+		}
+
+		if autoPlan {
+			planner := llmwrap.NewPlannerFromAnalyzer(analyzer)
+			for step := 1; step <= planSteps; step++ {
+				fmt.Printf("Planification automatique (étape %d/%d)...\n", step, planSteps)
+				cmds, err := planner.ProposeKubectlCommands(collectCtx, query, facts, planMax)
+				if err != nil {
+					fmt.Fprintf(os.Stderr, "[WARN] Planification LLM échouée: %v\n", err)
+					break
+				}
+				valid, rejected := diagnose.FilterKubectlCommands(cmds)
+				for _, r := range rejected {
+					fmt.Fprintf(os.Stderr, "[INFO] Commande rejetée (non sûre): %s\n", r)
+				}
+				if len(valid) == 0 {
+					fmt.Println("Aucune commande sûre proposée. Arrêt du planning.")
+					break
+				}
+				var b strings.Builder
+				b.WriteString(facts)
+				for _, c := range valid {
+					b.WriteString("\n### Commande auto-plan\n$ ")
+					b.WriteString(c)
+					b.WriteString("\n")
+					out, err := client.CallKubectl(collectCtx, c)
+					if err != nil {
+						b.WriteString("Erreur: ")
+						b.WriteString(err.Error())
+						b.WriteString("\n")
+					} else {
+						const max = 30000
+						if len(out) > max {
+							out = out[:max] + "\n...TRONQUÉ...\n"
+						}
+						b.WriteString(out)
+						b.WriteString("\n")
+					}
+				}
+				facts = b.String()
+			}
 		}
 
 		fmt.Println("Analyse par le LLM...")
@@ -120,4 +164,7 @@ func init() {
 
 	runCmd.Flags().IntVar(&logsTail, "logs-tail", 400, "Nombre de lignes de logs à récupérer par défaut")
 	runCmd.Flags().StringArrayVar(&userKubectl, "kubectl", nil, "Commande(s) kubectl additionnelle(s) à exécuter via MCP (répéter le flag)")
+	runCmd.Flags().BoolVar(&autoPlan, "auto-plan", true, "Activer la planification automatique de collecte par le LLM")
+	runCmd.Flags().IntVar(&planSteps, "plan-steps", 1, "Nombre d’itérations de planification/collecte")
+	runCmd.Flags().IntVar(&planMax, "plan-max", 5, "Nombre maximal de commandes proposées par itération")
 }

@@ -9,6 +9,7 @@ k8sdiag est une application CLI en Go (Cobra/Viper) qui interagit avec un serveu
 - Analyse IA en français (prompt ingénierie intégrée) via LangChainGo
 - CLI interactive (invite utilisateur) et configuration flexible (Viper/Cobra)
 - Extensible: exécutez d’autres commandes kubectl (pods non-Istio, CRD custom, logs de n’importe quel pod)
+- Planification automatique: l’agent propose et exécute des commandes d’observation non destructives pour enrichir le diagnostic
 
 ## Serveur MCP Kubernetes recommandé
 
@@ -104,6 +105,12 @@ Variables d’environnement utiles:
 ```
 
 - Ajouter des commandes kubectl personnalisées (répéter le flag):
+
+- Planification automatique (activée par défaut):
+
+```bash
+./k8sdiag run --auto-plan --plan-steps 2 --plan-max 5
+```
 
 ```bash
 ./k8sdiag run \
