@@ -14,20 +14,96 @@ k8sdiag est une application CLI en Go (Cobra/Viper) qui interagit avec un serveu
 
 ## Serveur MCP Kubernetes recommandé
 
-- "mcp-kubernetes" (serveur MCP communautaire pour Kubernetes) qui expose des outils de type `kubectl` et un flux SSE. Il peut être déployé à proximité de votre cluster et protège l’accès via un jeton.
+- "kubernetes-mcp-server" du projet Containers, qui expose des outils de type `kubectl` et un flux SSE: voir la documentation du dépôt [`containers/kubernetes-mcp-server`](https://github.com/containers/kubernetes-mcp-server).
 - À défaut, tout serveur MCP compatible SSE offrant un outil distant équivalent à `kubectl` (endpoint HTTP pour l’invocation d’outil et endpoint SSE pour les événements) conviendra. Paramétrez simplement `mcp.base_url`, `mcp.sse_path` et `mcp.invoke_path`.
 
-Note: Pour démarrer MCP Kubernetes sous forme d'image docker :
+Note: Exemples pour démarrer le serveur officiel via l'image upstream:
+
+### Docker (local kubeconfig)
 ```sh
-docker build -t mcpk8s:v1 . 
-docker run -d --rm --name mcp-kubernetes -p 8080:8080 -v $HOME/.kube/config:/home/mcp/.kube/config -e MCP_TOKEN="mon-super-jeton" -e AWS_ACCESS_KEY_ID -e AWS_SECRET_ACCESS_KEY -e AWS_SESSION_TOKEN mcpk8s:v1
+docker run -d --rm --name kubernetes-mcp-server \
+  -p 8080:8080 \
+  -v $HOME/.kube/config:/kube/config:ro \
+  -e KUBECONFIG=/kube/config \
+  ghcr.io/containers/kubernetes-mcp-server:latest
 ```
+
+### Podman
+```sh
+podman run -d --rm --name kubernetes-mcp-server \
+  -p 8080:8080 \
+  -v $HOME/.kube/config:/kube/config:ro \
+  -e KUBECONFIG=/kube/config \
+  ghcr.io/containers/kubernetes-mcp-server:latest
+```
+
+### Docker Compose
+```yaml
+services:
+  mcp:
+    image: ghcr.io/containers/kubernetes-mcp-server:latest
+    container_name: kubernetes-mcp-server
+    ports:
+      - "8080:8080"
+    environment:
+      - KUBECONFIG=/kube/config
+    volumes:
+      - $HOME/.kube/config:/kube/config:ro
+    restart: unless-stopped
+```
+
+### Kubernetes (Deployment + Service)
+```yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: kubernetes-mcp-server
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: kubernetes-mcp-server
+  template:
+    metadata:
+      labels:
+        app: kubernetes-mcp-server
+    spec:
+      containers:
+        - name: mcp
+          image: ghcr.io/containers/kubernetes-mcp-server:latest
+          ports:
+            - containerPort: 8080
+          env:
+            - name: KUBECONFIG
+              value: /kube/config
+          volumeMounts:
+            - name: kubeconfig
+              mountPath: /kube/config
+              readOnly: true
+      volumes:
+        - name: kubeconfig
+          secret:
+            secretName: kubeconfig-secret
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: kubernetes-mcp-server
+spec:
+  selector:
+    app: kubernetes-mcp-server
+  ports:
+    - name: http
+      port: 8080
+      targetPort: 8080
+```
+Note: dans l’exemple Kubernetes, fournissez un `Secret` nommé `kubeconfig-secret` contenant votre `config` kubeconfig.
 
 ## LLM externe (jetons gratuits)
 
 Par défaut, l’application est configurée pour un fournisseur OpenAI‑compatible avec une base URL personnalisable. Recommandations avec gratuités:
 
-- Groq (OpenAI‑compatible): base URL `https://api.groq.com/openai/v1`, modèles comme `mixtral-8x7b-32768`. Groq propose des jetons gratuits (quotas variables) pour démarrer.
+- Groq (OpenAI‑compatible): base URL `https://api.groq.com/openai/v1`, modèles recommandés comme `llama-3.1-70b-versatile` (ou `llama-3.1-8b-instant`, `gemma2-9b-it`).
 - OpenRouter (OpenAI‑compatible): base URL `https://openrouter.ai/api/v1` avec options de modèles (souvent des niveaux gratuits/promo).
 
 Vous pouvez aussi utiliser OpenAI direct ou Ollama local.
@@ -88,14 +164,14 @@ Exemple `config.yaml`:
 ```yaml
 mcp:
   base_url: "http://localhost:8080"
-  sse_path: "/v1/events"
-  invoke_path: "/v1/tools/kubectl"
+  sse_path: "/sse"
+  invoke_path: "/tools/kubectl"
   auth_token: ""
 llm:
   provider: "groq"        # groq | openrouter | openai | ollama
   api_key: "${GROQ_API_KEY}"
   base_url: "https://api.groq.com/openai/v1"
-  model: "mixtral-8x7b-32768"
+  model: "llama-3.1-70b-versatile"
 ```
 
 Variables d’environnement utiles:
