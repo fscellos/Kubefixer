@@ -14,13 +14,16 @@ k8sdiag est une application CLI en Go (Cobra/Viper) qui interagit avec un serveu
 
 ## Serveur MCP Kubernetes recommandé
 
-- "mcp-kubernetes" (serveur MCP communautaire pour Kubernetes) qui expose des outils de type `kubectl` et un flux SSE. Il peut être déployé à proximité de votre cluster et protège l’accès via un jeton.
+- "kubernetes-mcp-server" du projet Containers, qui expose des outils de type `kubectl` et un flux SSE: voir la documentation du dépôt [`containers/kubernetes-mcp-server`](https://github.com/containers/kubernetes-mcp-server).
 - À défaut, tout serveur MCP compatible SSE offrant un outil distant équivalent à `kubectl` (endpoint HTTP pour l’invocation d’outil et endpoint SSE pour les événements) conviendra. Paramétrez simplement `mcp.base_url`, `mcp.sse_path` et `mcp.invoke_path`.
 
-Note: Pour démarrer MCP Kubernetes sous forme d'image docker :
+Note: Exemple pour démarrer le serveur officiel via l'image upstream:
 ```sh
-docker build -t mcpk8s:v1 . 
-docker run -d --rm --name mcp-kubernetes -p 8080:8080 -v $HOME/.kube/config:/home/mcp/.kube/config -e MCP_TOKEN="mon-super-jeton" -e AWS_ACCESS_KEY_ID -e AWS_SECRET_ACCESS_KEY -e AWS_SESSION_TOKEN mcpk8s:v1
+docker run -d --rm --name kubernetes-mcp-server \
+  -p 8080:8080 \
+  -v $HOME/.kube/config:/kube/config:ro \
+  -e KUBECONFIG=/kube/config \
+  ghcr.io/containers/kubernetes-mcp-server:latest
 ```
 
 ## LLM externe (jetons gratuits)
