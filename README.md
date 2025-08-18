@@ -17,6 +17,12 @@ k8sdiag est une application CLI en Go (Cobra/Viper) qui interagit avec un serveu
 - "mcp-kubernetes" (serveur MCP communautaire pour Kubernetes) qui expose des outils de type `kubectl` et un flux SSE. Il peut être déployé à proximité de votre cluster et protège l’accès via un jeton.
 - À défaut, tout serveur MCP compatible SSE offrant un outil distant équivalent à `kubectl` (endpoint HTTP pour l’invocation d’outil et endpoint SSE pour les événements) conviendra. Paramétrez simplement `mcp.base_url`, `mcp.sse_path` et `mcp.invoke_path`.
 
+Note: Pour démarrer MCP Kubernetes sous forme d'image docker :
+```sh
+docker build -t mcpk8s:v1 . 
+docker run -d --rm --name mcp-kubernetes -p 8080:8080 -v $HOME/.kube/config:/home/mcp/.kube/config -e MCP_TOKEN="mon-super-jeton" -e AWS_ACCESS_KEY_ID -e AWS_SECRET_ACCESS_KEY -e AWS_SESSION_TOKEN mcpk8s:v1
+```
+
 ## LLM externe (jetons gratuits)
 
 Par défaut, l’application est configurée pour un fournisseur OpenAI‑compatible avec une base URL personnalisable. Recommandations avec gratuités:
@@ -34,10 +40,10 @@ Exécutez un serveur Ollama compatible OpenAI localement via Docker:
 docker run -d --name ollama -p 11434:11434 -v ollama:/root/.ollama ollama/ollama:latest
 ```
 
-Téléchargez un modèle (ex: `llama3.1:8b-instruct`), puis servez l’API OpenAI‑compatible:
+Téléchargez un modèle (ex: `llama3.1:8b`), puis servez l’API OpenAI‑compatible:
 
 ```bash
-docker exec -it ollama ollama pull llama3.1:8b-instruct
+docker exec -it ollama ollama pull llama3.1:8b
 ```
 
 Configuration pour `k8sdiag`:
