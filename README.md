@@ -14,14 +14,10 @@ k8sdiag est une application CLI en Go (Cobra/Viper) qui interagit avec un serveu
 
 ## Serveur MCP Kubernetes recommandé
 
-- "mcp-kubernetes" (serveur MCP communautaire pour Kubernetes) qui expose des outils de type `kubectl` et un flux SSE. Il peut être déployé à proximité de votre cluster et protège l’accès via un jeton.
+- **Flux159/mcp-server-kubernetes**: serveur MCP pour Kubernetes. Utilisez ce serveur de préférence à l’ancien, et suivez son guide d’installation/usage.
 - À défaut, tout serveur MCP compatible SSE offrant un outil distant équivalent à `kubectl` (endpoint HTTP pour l’invocation d’outil et endpoint SSE pour les événements) conviendra. Paramétrez simplement `mcp.base_url`, `mcp.sse_path` et `mcp.invoke_path`.
 
-Note: Pour démarrer MCP Kubernetes sous forme d'image docker :
-```sh
-docker build -t mcpk8s:v1 . 
-docker run -d --rm --name mcp-kubernetes -p 8080:8080 -v $HOME/.kube/config:/home/mcp/.kube/config -e MCP_TOKEN="mon-super-jeton" -e AWS_ACCESS_KEY_ID -e AWS_SECRET_ACCESS_KEY -e AWS_SESSION_TOKEN mcpk8s:v1
-```
+Note: suivez les instructions du dépôt `Flux159/mcp-server-kubernetes` pour le déploiement (container, variables d’environnement, ports et authentification). Adaptez ensuite les champs `mcp.*` de `k8sdiag` selon les endpoints exposés par ce serveur.
 
 ## LLM externe (jetons gratuits)
 

@@ -2,6 +2,8 @@ mcp:
   base_url: "http://localhost:8080"
   sse_path: "/v1/events"
   invoke_path: "/v1/tools/kubectl"
+  auth_token: ""
+  invoke_path: "/v1/tools/kubectl"
   auth_token: "mon-super-jeton"
 llm:
   provider: "groq"
