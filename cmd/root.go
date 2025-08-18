@@ -32,7 +32,7 @@ func init() {
 
 	// Flags MCP
 	rootCmd.PersistentFlags().String("mcp.base_url", "http://localhost:8080", "URL de base du serveur MCP Kubernetes")
-	rootCmd.PersistentFlags().String("mcp.sse_path", "/events", "Chemin SSE sur le serveur MCP")
+	rootCmd.PersistentFlags().String("mcp.sse_path", "/sse", "Chemin SSE sur le serveur MCP")
 	rootCmd.PersistentFlags().String("mcp.invoke_path", "/tools/kubectl", "Chemin HTTP pour invoquer l’outil kubectl du MCP")
 	rootCmd.PersistentFlags().String("mcp.auth_token", "", "Jeton d’authentification pour le serveur MCP (si requis)")
 

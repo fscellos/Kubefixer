@@ -164,7 +164,7 @@ Exemple `config.yaml`:
 ```yaml
 mcp:
   base_url: "http://localhost:8080"
-  sse_path: "/events"
+  sse_path: "/sse"
   invoke_path: "/tools/kubectl"
   auth_token: ""
 llm:
