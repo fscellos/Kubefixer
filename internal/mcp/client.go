@@ -79,9 +79,16 @@ func (c *Client) StartSSE(ctx context.Context, onLine func(string)) (func(), err
 	return cancel, nil
 }
 
-// CallKubectl invoque un outil MCP "kubectl" via HTTP POST sur InvokePath avec { command }.
-// La forme exacte dépend du serveur MCP. Cette méthode est générique et configurable.
+// CallKubectl invoque l'outil "kubectl" en détectant le mode selon InvokePath.
 func (c *Client) CallKubectl(ctx context.Context, command string) (string, error) {
+	if strings.Contains(c.InvokePath, "/mcp") {
+		return c.callKubectlMCP(ctx, command)
+	}
+	return c.callKubectlLegacy(ctx, command)
+}
+
+// callKubectlLegacy appelle un endpoint HTTP simple attendant { "command": "kubectl ..." }
+func (c *Client) callKubectlLegacy(ctx context.Context, command string) (string, error) {
 	payload := map[string]any{
 		"command": command,
 	}
@@ -106,4 +113,96 @@ func (c *Client) CallKubectl(ctx context.Context, command string) (string, error
 	}
 	data, _ := io.ReadAll(resp.Body)
 	return string(data), nil
+}
+
+// callKubectlMCP parle JSON-RPC 2.0 et invoque l'outil "kubectl" via tools/call
+func (c *Client) callKubectlMCP(ctx context.Context, command string) (string, error) {
+	type rpcRequest struct {
+		JSONRPC string      `json:"jsonrpc"`
+		ID      any         `json:"id"`
+		Method  string      `json:"method"`
+		Params  interface{} `json:"params"`
+	}
+	type toolParams struct {
+		Name      string                 `json:"name"`
+		Arguments map[string]interface{} `json:"arguments"`
+	}
+	type rpcResponse struct {
+		JSONRPC string `json:"jsonrpc"`
+		ID      any    `json:"id"`
+		Result  struct {
+			Content []struct {
+				Type string `json:"type"`
+				Text string `json:"text"`
+			} `json:"content"`
+		} `json:"result"`
+		Error *struct {
+			Code    int         `json:"code"`
+			Message string      `json:"message"`
+			Data    interface{} `json:"data"`
+		} `json:"error"`
+	}
+
+	reqObj := rpcRequest{
+		JSONRPC: "2.0",
+		ID:      time.Now().UnixNano(),
+		Method:  "tools/call",
+		Params: toolParams{
+			Name: "kubectl",
+			Arguments: map[string]interface{}{
+				"command": command,
+			},
+		},
+	}
+	b, _ := json.Marshal(reqObj)
+	url := c.BaseURL + c.InvokePath
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, url, bytes.NewReader(b))
+	if err != nil {
+		return "", err
+	}
+	req.Header.Set("Content-Type", "application/json")
+	if c.AuthToken != "" {
+		req.Header.Set("Authorization", "Bearer "+c.AuthToken)
+	}
+	resp, err := c.HTTP.Do(req)
+	if err != nil {
+		return "", err
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode >= 300 {
+		data, _ := io.ReadAll(resp.Body)
+		return "", fmt.Errorf("MCP %s renvoie %d: %s", url, resp.StatusCode, string(data))
+	}
+
+	// Tente NDJSON puis JSON standard
+	bodyBytes, _ := io.ReadAll(resp.Body)
+	bodyStr := string(bodyBytes)
+
+	decoder := json.NewDecoder(strings.NewReader(bodyStr))
+	var last rpcResponse
+	for decoder.More() {
+		var item rpcResponse
+		if err := decoder.Decode(&item); err != nil {
+			break
+		}
+		last = item
+	}
+	if last.JSONRPC == "" {
+		_ = json.Unmarshal(bodyBytes, &last)
+	}
+	if last.Error != nil {
+		return "", fmt.Errorf("MCP tools/call erreur %d: %s", last.Error.Code, last.Error.Message)
+	}
+	if len(last.Result.Content) > 0 {
+		var sb strings.Builder
+		for _, c := range last.Result.Content {
+			if c.Type == "text" {
+				sb.WriteString(c.Text)
+			}
+		}
+		if sb.Len() > 0 {
+			return sb.String(), nil
+		}
+	}
+	return bodyStr, nil
 }
