@@ -164,8 +164,8 @@ Exemple `config.yaml`:
 ```yaml
 mcp:
   base_url: "http://localhost:8080"
-  sse_path: "/v1/events"
-  invoke_path: "/v1/tools/kubectl"
+  sse_path: "/events"
+  invoke_path: "/tools/kubectl"
   auth_token: ""
 llm:
   provider: "groq"        # groq | openrouter | openai | ollama

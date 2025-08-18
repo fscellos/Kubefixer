@@ -47,6 +47,10 @@ func (c *Client) StartSSE(ctx context.Context, onLine func(string)) (func(), err
 	if err != nil {
 		return func() {}, err
 	}
+	if resp.StatusCode >= 300 {
+		_ = resp.Body.Close()
+		return func() {}, fmt.Errorf("SSE %s renvoie %d", url, resp.StatusCode)
+	}
 
 	cancelCh := make(chan struct{})
 	go func() {
