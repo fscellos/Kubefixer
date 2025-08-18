@@ -103,7 +103,7 @@ Note: dans l’exemple Kubernetes, fournissez un `Secret` nommé `kubeconfig-sec
 
 Par défaut, l’application est configurée pour un fournisseur OpenAI‑compatible avec une base URL personnalisable. Recommandations avec gratuités:
 
-- Groq (OpenAI‑compatible): base URL `https://api.groq.com/openai/v1`, modèles comme `mixtral-8x7b-32768`. Groq propose des jetons gratuits (quotas variables) pour démarrer.
+- Groq (OpenAI‑compatible): base URL `https://api.groq.com/openai/v1`, modèles recommandés comme `llama-3.1-70b-versatile` (ou `llama-3.1-8b-instant`, `gemma2-9b-it`).
 - OpenRouter (OpenAI‑compatible): base URL `https://openrouter.ai/api/v1` avec options de modèles (souvent des niveaux gratuits/promo).
 
 Vous pouvez aussi utiliser OpenAI direct ou Ollama local.
@@ -171,7 +171,7 @@ llm:
   provider: "groq"        # groq | openrouter | openai | ollama
   api_key: "${GROQ_API_KEY}"
   base_url: "https://api.groq.com/openai/v1"
-  model: "mixtral-8x7b-32768"
+  model: "llama-3.1-70b-versatile"
 ```
 
 Variables d’environnement utiles:
