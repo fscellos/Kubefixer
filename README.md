@@ -17,7 +17,9 @@ k8sdiag est une application CLI en Go (Cobra/Viper) qui interagit avec un serveu
 - "kubernetes-mcp-server" du projet Containers, qui expose des outils de type `kubectl` et un flux SSE: voir la documentation du dépôt [`containers/kubernetes-mcp-server`](https://github.com/containers/kubernetes-mcp-server).
 - À défaut, tout serveur MCP compatible SSE offrant un outil distant équivalent à `kubectl` (endpoint HTTP pour l’invocation d’outil et endpoint SSE pour les événements) conviendra. Paramétrez simplement `mcp.base_url`, `mcp.sse_path` et `mcp.invoke_path`.
 
-Note: Exemple pour démarrer le serveur officiel via l'image upstream:
+Note: Exemples pour démarrer le serveur officiel via l'image upstream:
+
+### Docker (local kubeconfig)
 ```sh
 docker run -d --rm --name kubernetes-mcp-server \
   -p 8080:8080 \
@@ -25,6 +27,77 @@ docker run -d --rm --name kubernetes-mcp-server \
   -e KUBECONFIG=/kube/config \
   ghcr.io/containers/kubernetes-mcp-server:latest
 ```
+
+### Podman
+```sh
+podman run -d --rm --name kubernetes-mcp-server \
+  -p 8080:8080 \
+  -v $HOME/.kube/config:/kube/config:ro \
+  -e KUBECONFIG=/kube/config \
+  ghcr.io/containers/kubernetes-mcp-server:latest
+```
+
+### Docker Compose
+```yaml
+services:
+  mcp:
+    image: ghcr.io/containers/kubernetes-mcp-server:latest
+    container_name: kubernetes-mcp-server
+    ports:
+      - "8080:8080"
+    environment:
+      - KUBECONFIG=/kube/config
+    volumes:
+      - $HOME/.kube/config:/kube/config:ro
+    restart: unless-stopped
+```
+
+### Kubernetes (Deployment + Service)
+```yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: kubernetes-mcp-server
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: kubernetes-mcp-server
+  template:
+    metadata:
+      labels:
+        app: kubernetes-mcp-server
+    spec:
+      containers:
+        - name: mcp
+          image: ghcr.io/containers/kubernetes-mcp-server:latest
+          ports:
+            - containerPort: 8080
+          env:
+            - name: KUBECONFIG
+              value: /kube/config
+          volumeMounts:
+            - name: kubeconfig
+              mountPath: /kube/config
+              readOnly: true
+      volumes:
+        - name: kubeconfig
+          secret:
+            secretName: kubeconfig-secret
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: kubernetes-mcp-server
+spec:
+  selector:
+    app: kubernetes-mcp-server
+  ports:
+    - name: http
+      port: 8080
+      targetPort: 8080
+```
+Note: dans l’exemple Kubernetes, fournissez un `Secret` nommé `kubeconfig-secret` contenant votre `config` kubeconfig.
 
 ## LLM externe (jetons gratuits)
 

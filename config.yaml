@@ -2,9 +2,9 @@ mcp:
   base_url: "http://localhost:8080"
   sse_path: "/v1/events"
   invoke_path: "/v1/tools/kubectl"
-  auth_token: "mon-super-jeton"
+  auth_token: ""
 llm:
   provider: "groq"
   api_key: ""
   base_url: "https://api.groq.com/openai/v1"
-  model: "meta-llama/llama-4-scout-17b-16e-instruct"
+  model: "mixtral-8x7b-32768"
